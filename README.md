@@ -39,7 +39,7 @@ EduVerify solves the problem of opaque, inconsistent, and potentially biased exa
 ## Key Features
 
 ### For Students
-- Upload answer sheets (PDF/JPEG/PNG) with cryptographic hash verification
+- View their answer sheet as soon as the exam cell uploads it
 - Track submission and evaluation status in real time
 - View detailed results with per-question marks and teacher comments
 - File grievances — either for a calculation error review or a full re-evaluation by a different teacher
@@ -55,6 +55,7 @@ EduVerify solves the problem of opaque, inconsistent, and potentially biased exa
 ### For Admins
 - Real-time audit log dashboard with advanced filtering (event type, user, date range)
 - AI-powered bias detection reports per teacher and per department
+- Upload answer sheets (PDF/JPEG/PNG) per student, with cryptographic hash verification
 - Bulk student import via CSV
 - Floating AI chat assistant (MCP) for natural-language queries about evaluations, grievances, and bias
 
@@ -113,9 +114,9 @@ The Next.js app handles all user-facing pages and serves as a unified API layer.
 
 | Role | ID Format | Capabilities |
 |---|---|---|
-| **Student** | `ST2026001` | Upload sheets, view results, file grievances |
+| **Student** | `ST2026001` | Track and view sheets, view results, file grievances |
 | **Teacher** | `TCH2026001` | Create tests, evaluate, handle grievances |
-| **Admin** | `ADM2026001` | Audit logs, bias reports, user management |
+| **Admin** | `ADM2026001` | Upload answer sheets, audit logs, bias reports, user management |
 
 All users log in with their role-specific ID and a password. New accounts receive auto-generated credentials via email.
 
@@ -123,13 +124,18 @@ All users log in with their role-specific ID and a password. New accounts receiv
 
 ## Feature Deep-Dive
 
-### Answer Sheet Upload (Student)
+### Answer Sheet Upload (Admin)
 
-1. Student selects a test from the list of available tests
+Uploading sits with the admin, not the teacher, so the person giving marks never handles the sheet or links it to a student.
+
+1. Admin selects a test, then a student from that class whose sheet is not uploaded yet
 2. Uploads a PDF, JPEG, or PNG file (max 10 MB)
 3. The system generates a **SHA-256 hash** of the file for integrity verification
-4. A submission record is created with status `uploaded`
-5. Optionally, the submission hash is committed to the **Ethereum blockchain** for tamper-proof verification
+4. After the admin confirms, the hash is committed to the **Ethereum blockchain** for tamper-proof verification
+5. A submission record is created with status `uploaded`, and the upload is written to the audit log
+6. The student can view the sheet straight away. Verification proves it has not changed since the admin uploaded it
+
+**Wrong upload?** Until evaluation starts, an admin can void a sheet with a reason and upload the correct one. The voided record moves to `voided_submissions`, the action is written to the audit log, and the original hash stays on-chain.
 
 ### Evaluation Interface (Teacher)
 
@@ -250,6 +256,7 @@ fileSize           Number
 fileType           String
 status             Enum: uploaded | under_evaluation | evaluated | published
 uploadedAt         Date
+uploadedBy         String (adminId)
 blockchainTxHash   String
 blockchainVerified Boolean
 ```
@@ -374,8 +381,7 @@ reviewReason           String
 
 | Method | Endpoint | Description |
 |---|---|---|
-| `GET` | `/api/student/available-tests` | List tests available for submission |
-| `POST` | `/api/student/upload` | Upload answer sheet file |
+| `GET` | `/api/student/available-tests` | List recent tests whose sheet is not uploaded yet |
 | `POST` | `/api/student/submissions` | Create submission record |
 | `GET` | `/api/student/submissions` | Get all student submissions |
 | `GET` | `/api/student/results` | Get evaluated results with grades |
@@ -409,6 +415,9 @@ reviewReason           String
 |---|---|---|
 | `GET` | `/api/admin/audit-logs` | Query audit logs with filters (eventType, userId, dateRange, page) |
 | `POST` | `/api/admin/bias-report` | Generate bias report for a teacher or department |
+| `GET` | `/api/admin/upload-answer-sheet` | List tests, or with `testId` the students still awaiting upload |
+| `POST` | `/api/admin/upload-answer-sheet` | Upload a student's answer sheet |
+| `POST` | `/api/admin/void-answer-sheet` | Void a wrong upload before evaluation starts |
 | `POST` | `/api/admin/import-students` | Bulk import students from CSV data |
 
 ---
@@ -481,7 +490,7 @@ verifyFileHashOnBlockchain(params)
 ### Verification Flow
 
 ```
-Student uploads file → SHA-256 hash computed → Hash committed to Sepolia
+Admin uploads file → SHA-256 hash computed → Hash committed to Sepolia
 Teacher finalizes evaluation → Evaluation hash computed → Hash committed to Sepolia
 Admin / Student verifies → On-chain hash compared with local hash → Pass / Fail
 ```
@@ -495,7 +504,8 @@ TECHATHON/
 ├── app/
 │   ├── (admin)/
 │   │   ├── audit-dashboard/page.tsx     # Audit log viewer
-│   │   └── import-students/page.tsx     # Bulk student import
+│   │   ├── import-students/page.tsx     # Bulk student import
+│   │   └── upload-answer-sheets/page.tsx # Answer sheet upload
 │   ├── (auth)/
 │   │   └── login/page.tsx               # Unified login page
 │   ├── (student)/
@@ -504,7 +514,6 @@ TECHATHON/
 │   │   │   └── components/
 │   │   │       ├── EvaluationProgressModal.tsx
 │   │   │       └── RecentSubmissions.tsx
-│   │   ├── upload/page.tsx              # Answer sheet upload
 │   │   ├── results/page.tsx             # Results viewer
 │   │   └── grievance/[submissionId]/page.tsx  # File grievance
 │   ├── (teacher)/

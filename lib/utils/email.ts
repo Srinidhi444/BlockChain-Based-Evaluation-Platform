@@ -147,7 +147,7 @@ export async function sendStudentCredentials(
             
             <p>
               Your teacher <strong>${teacherName}</strong> has created an account for you 
-              on the Exam Portal platform. You can now access the system and submit your answer sheets.
+              on the Exam Portal platform. You can now access the system and track your answer sheets.
             </p>
             
             <div class="credentials-box">
@@ -186,7 +186,7 @@ export async function sendStudentCredentials(
               <li>Enter your User ID and Password</li>
               <li>Change your password from settings</li>
               <li>Complete your profile information</li>
-              <li>Start submitting answer sheets</li>
+              <li>Track your answer sheets and results</li>
             </ol>
             
             <p>
@@ -229,7 +229,7 @@ Next Steps:
 2. Enter your User ID and Password
 3. Change your password from settings
 4. Complete your profile information
-5. Start submitting answer sheets
+5. Track your answer sheets and results
 
 If you have any questions, please contact your teacher.
 

@@ -3,10 +3,16 @@ import connectDB from '@/lib/db/mongodb';
 import Evaluation from '@/lib/db/models/Evaluation';
 import Submission from '@/lib/db/models/Submission';
 import Test from '@/lib/db/models/Test';
+import { getUserFromHeaders, isStudent } from '@/lib/utils/auth';
 import { verifyEvaluationOnBlockchain } from '@/lib/utils/hash';
 
 export async function GET(req: NextRequest) {
   try {
+    const currentUser = getUserFromHeaders(req.headers);
+    if (!currentUser || !isStudent(currentUser)) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const { searchParams } = new URL(req.url);
     const submissionId = searchParams.get('submissionId');
 
@@ -27,6 +33,12 @@ export async function GET(req: NextRequest) {
         { status: 404 }
       );
     }
+    if (submission.studentId !== currentUser.userId) {
+      return NextResponse.json(
+        { error: 'Forbidden. This submission does not belong to you.' },
+        { status: 403 }
+      );
+    }
 
     // 2) Get evaluation
     const evaluation = await Evaluation.findOne({ submissionId });
@@ -39,7 +51,9 @@ export async function GET(req: NextRequest) {
 
     // 3) Get test → to get blockchainExamId
     const test = await Test.findOne({ testId: submission.testId });
-    if (!test || !test.blockchainExamId) {
+    // The sheet keeps the exam ID it was committed under, so prefer that one (0 is valid)
+    const blockchainExamId = submission.blockchainExamId ?? test?.blockchainExamId;
+    if (blockchainExamId == null) {
       return NextResponse.json({
         status: 'not_found',
         message: 'No blockchain exam ID found for this test',
@@ -60,7 +74,7 @@ export async function GET(req: NextRequest) {
 
     // 5) Verify on blockchain
     const result = await verifyEvaluationOnBlockchain({
-      blockchainExamId: test.blockchainExamId,
+      blockchainExamId,
       submissionId,
       evaluationData,
     });

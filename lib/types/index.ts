@@ -35,6 +35,7 @@ export interface ITest {
   academicYear: string; // e.g., "2025-26"
   examType: 'midterm' | 'endsem' | 'assignment' | 'quiz';
   examDate: Date;
+  blockchainExamId: number;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -50,6 +51,7 @@ export interface ISubmission {
   _id: string;
   submissionId: string; // Auto-generated: STUDENTID_TESTID_TIMESTAMP
   testId: string; // Links to Test
+  blockchainExamId: number;
   studentId: string; // User.userId (e.g., ST2024001)
   studentName: string; // For display only (anonymized during evaluation)
   department: string;
@@ -67,6 +69,7 @@ export interface ISubmission {
   // Status tracking
   status: 'uploaded' | 'under_evaluation' | 'evaluated' | 'published';
   uploadedAt: Date;
+  uploadedBy?: string; // Admin userId
   
   // Blockchain (for later)
   blockchainTxHash?: string;
@@ -233,6 +236,8 @@ export enum AuditEventType {
   SUBMISSION_ACCESSED = 'submission_accessed',
   SUBMISSION_LIST_ACCESSED = 'submission_list_accessed',
   EVALUATION_ACCESSED = 'evaluation_accessed',
+  ANSWER_SHEET_UPLOADED = 'answer_sheet_uploaded',
+  ANSWER_SHEET_VOIDED = 'answer_sheet_voided',
 }
 
 // Audit Log Interface

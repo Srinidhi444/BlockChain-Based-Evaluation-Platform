@@ -20,6 +20,8 @@ export enum AuditEventType {
   // Access Events
   SUBMISSION_ACCESSED = 'submission_accessed',
   ANSWER_SHEET_VIEWED = 'answer_sheet_viewed',
+  ANSWER_SHEET_UPLOADED = 'answer_sheet_uploaded',
+  ANSWER_SHEET_VOIDED = 'answer_sheet_voided',
   
   // System Events
   LOGIN = 'login',

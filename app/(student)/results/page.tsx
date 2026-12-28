@@ -2,6 +2,7 @@
 
 export const dynamic = 'force-dynamic';
 
+import { openAnswerSheet } from '@/lib/utils/openAnswerSheet';
 import { Suspense, useEffect, useState, useRef } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
@@ -789,7 +790,7 @@ function FileHashVerifyButton({
                 {/* Answer sheet + file verify */}
                 <div className="fade-up" style={{ background: '#090909', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 14, padding: '1.25rem 1.4rem' }}>
                   <div style={{ display: 'flex', gap: '0.75rem', flexWrap: 'wrap' as const }}>
-                    <a href={selectedSubmission.answerSheetUrl} target="_blank" rel="noopener noreferrer" style={{ flex: 1, minWidth: 160, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.45rem', padding: '0.75rem', borderRadius: 10, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.12)', fontSize: '0.85rem', fontWeight: 700, color: 'rgba(255,255,255,0.7)', textDecoration: 'none', transition: 'background 0.2s' }}
+                    <a href={selectedSubmission.answerSheetUrl} target="_blank" rel="noopener noreferrer" onClick={e => { e.preventDefault(); openAnswerSheet(selectedSubmission.answerSheetUrl); }} style={{ flex: 1, minWidth: 160, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.45rem', padding: '0.75rem', borderRadius: 10, background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.12)', fontSize: '0.85rem', fontWeight: 700, color: 'rgba(255,255,255,0.7)', textDecoration: 'none', transition: 'background 0.2s' }}
                       onMouseEnter={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.09)')}
                       onMouseLeave={e => (e.currentTarget.style.background = 'rgba(255,255,255,0.05)')}
                     >

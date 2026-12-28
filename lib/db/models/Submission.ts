@@ -96,6 +96,12 @@ const SubmissionSchema = new Schema<ISubmission>(
       required: true,
       index: true
     },
+    // Admin who uploaded the sheet. Empty on sheets students uploaded themselves.
+    uploadedBy: {
+      type: String,
+      trim: true,
+      uppercase: true
+    },
     blockchainTxHash: {
       type: String,
       trim: true,

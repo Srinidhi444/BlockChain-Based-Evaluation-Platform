@@ -1043,8 +1043,8 @@ export default function HomePage() {
             <div className="svc-grid">
               {[
                 { icon:<GraduationCap size={20} />, badge:'Student', num:'01', title:'Student Portal',
-                  desc:'Upload answer sheet PDFs securely. Track evaluation in real-time with a timestamped live timeline. View per-question marks and final results instantly.',
-                  items:['Secure PDF Upload','Live Evaluation Progress','Per-question Breakdown','Grievance & Re-evaluation'] },
+                  desc:'View your answer sheet as soon as the exam cell uploads it. Track evaluation in real-time with a timestamped live timeline. View per-question marks and final results instantly.',
+                  items:['Answer Sheet Access','Live Evaluation Progress','Per-question Breakdown','Grievance & Re-evaluation'] },
                 { icon:<UserCog size={20} />, badge:'Evaluator', num:'02', title:'Teacher Dashboard',
                   desc:'Evaluate anonymised submissions — no student names, no bias. Mark each question with scores and feedback. Every click logged for full accountability.',
                   items:['Anonymous Assignment View','Question-by-question Scoring','Time-tracked Audit Log','Draft & Final Submission'] },
@@ -1190,7 +1190,7 @@ export default function HomePage() {
             <FillTitle lines={['HOW', 'IT WORKS']} outlineIdx={[1]} />
             <div className="tl-grid">
               {[
-                { n:'01', icon:<Upload size={16} />, title:'Student Uploads PDF', desc:'Student logs in, uploads answer sheet PDF. System creates a submission with a unique anonymous ID and initial blockchainTxHash immediately.' },
+                { n:'01', icon:<Upload size={16} />, title:'Admin Uploads PDF', desc:'Exam cell admin selects the student and uploads the scanned answer sheet PDF. System creates a submission with a unique anonymous ID and initial blockchainTxHash immediately.' },
                 { n:'02', icon:<Eye size={16} />, title:'Anonymous Assignment', desc:'System assigns the anonymised submission to an available teacher. Student identity completely hidden. Audit log entry created on assignment.' },
                 { n:'03', icon:<PenLine size={16} />, title:'Question Evaluation', desc:'Teacher marks each question with a score and comment. Every action timestamps an audit_log entry — including exact time spent per question.' },
                 { n:'04', icon:<Shield size={16} />, title:'Result Sealed on Chain', desc:'On final submit, isDraft=false, evaluatedAt is stamped, evaluationHash written to blockchain. Result is now permanently immutable.' },

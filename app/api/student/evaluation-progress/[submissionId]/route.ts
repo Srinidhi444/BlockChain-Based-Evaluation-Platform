@@ -1,30 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server';
 import connectDB from '@/lib/db/mongodb';
 import { getUserFromHeaders, isStudent } from '@/lib/utils/auth';
-import mongoose from 'mongoose';
+import Submission from '@/lib/db/models/Submission';
+import Test from '@/lib/db/models/Test';
+import User from '@/lib/db/models/User';
+import AuditLog from '@/lib/db/models/AuditLog';
+import Evaluation from '@/lib/db/models/Evaluation';
+import Grievance from '@/lib/db/models/Grievance';
+import ReEvaluation from '@/lib/db/models/ReEvaluation';
 
 export const dynamic = 'force-dynamic';
-
-const getModels = () => {
-  const schema = () => new mongoose.Schema({}, { strict: false });
-
-  const Submission  = mongoose.models.Submission
-    || mongoose.model('Submission',  schema(), 'submissions');
-  const Test        = mongoose.models.Test
-    || mongoose.model('Test',        schema(), 'tests');
-  const User        = mongoose.models.User
-    || mongoose.model('User',        schema(), 'users');
-  const AuditLog    = mongoose.models.AuditLog
-    || mongoose.model('AuditLog',    schema(), 'audit_logs');
-  const Evaluation  = mongoose.models.Evaluation
-    || mongoose.model('Evaluation',  schema(), 'evaluations');
-  const Grievance   = mongoose.models.Grievance
-    || mongoose.model('Grievance',   schema(), 'grievances');
-  const Reevaluation = mongoose.models.Reevaluation
-    || mongoose.model('Reevaluation', schema(), 'reevaluations');
-
-  return { Submission, Test, User, AuditLog, Evaluation, Grievance, Reevaluation };
-};
 
 interface TimelineEvent {
   id:              string;
@@ -63,11 +48,6 @@ export async function GET(
       );
     }
 
-    const {
-      Submission, Test, User,
-      AuditLog, Evaluation, Grievance, Reevaluation,
-    } = getModels();
-
     // ── 1. Submission ─────────────────────────────────────
     const submission = await Submission.findOne(
       { submissionId }
@@ -77,6 +57,13 @@ export async function GET(
       return NextResponse.json(
         { error: 'Submission not found' },
         { status: 404 }
+      );
+    }
+
+    if (submission.studentId !== currentUser.userId) {
+      return NextResponse.json(
+        { error: 'Forbidden. This submission does not belong to you.' },
+        { status: 403 }
       );
     }
 
@@ -153,22 +140,20 @@ export async function GET(
     // ── 7. Reevaluation ───────────────────────────────────
     let reevaluation: any = null;
     if (grievance?.grievanceId) {
-      reevaluation = await Reevaluation.findOne(
+      reevaluation = await ReEvaluation.findOne(
         { grievanceId: grievance.grievanceId }
       ).lean();
     }
 
     // ── 8. Resolve completion ─────────────────────────────
-    // DB has no status field — use isDraft===false + evaluatedAt
+    // A draft already lists every question, so only a finalized evaluation counts
     const completedLog = auditLogs.find(
       (l) => l.eventType === 'evaluation_completed'
     );
 
     const isCompleted: boolean = !!(
       completedLog                                          ||
-      (evaluation?.isDraft === false && evaluation?.evaluatedAt) ||
-      (evaluation && totalQuestions > 0 &&
-       evaluation.questionMarks?.length >= totalQuestions)
+      (evaluation?.isDraft === false && evaluation?.evaluatedAt)
     );
 
     // ── 9. Build question maps ────────────────────────────
@@ -188,8 +173,9 @@ export async function GET(
 
     // evaluations.questionMarks → marks per question
     // Confirmed field: marksObtained, maxMarks, questionNumber
+    // Draft marks can still change, so they are not shown to the student
     const evalQuestionMap = new Map<number, any>();
-    if (evaluation?.questionMarks && Array.isArray(evaluation.questionMarks)) {
+    if (isCompleted && Array.isArray(evaluation?.questionMarks)) {
       evaluation.questionMarks.forEach((qm: any, index: number) => {
         const qNum = Number(qm.questionNumber ?? qm.questionNo ?? (index + 1));
         evalQuestionMap.set(qNum, qm);
@@ -220,7 +206,7 @@ export async function GET(
       id:        'submitted',
       event:     'submitted',
       timestamp: submittedAt ? new Date(submittedAt).toISOString() : null,
-      label:     'Answer sheet submitted',
+      label:     'Answer sheet uploaded by exam cell',
       detail: [
         submission.originalFileName || submission.fileName || 'answer_sheet.pdf',
         submission.fileSize
@@ -290,7 +276,7 @@ export async function GET(
       const auditLog = auditQuestionMap.get(q);
       const evalMark = evalQuestionMap.get(q);
       const isMarked = !!(auditLog || evalMark);
-      const isCurrentQ = q === markedCount + 1;
+      const isCurrentQ = !!(startedLog || evaluation) && q === markedCount + 1;
 
       if (isMarked) {
         // ✅ Confirmed field: marksObtained (not marksAwarded)

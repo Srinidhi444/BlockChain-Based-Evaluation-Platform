@@ -17,14 +17,17 @@ interface Submission {
   totalQuestions:  number;
   teacherName:     string | null;
   resultAvailable: boolean;
+  answerSheetUrl?: string;
 }
+
+interface AwaitingTest { testId: string; title: string; subject: string; examDate: string; }
 
 const STAGE_CONFIG: Record<string, {
   label: string; accent: string; accentBg: string;
   accentText: string; barColor: string;
 }> = {
   submitted: {
-    label: 'Submitted', accent: 'rgba(148,163,184,0.7)',
+    label: 'Uploaded', accent: 'rgba(148,163,184,0.7)',
     accentBg: 'rgba(148,163,184,0.1)', accentText: 'rgba(203,213,225,1)',
     barColor: 'rgba(148,163,184,0.8)',
   },
@@ -247,6 +250,7 @@ function ModalPortal({ children }: { children: React.ReactNode }) {
 /* ─── Main Component ─── */
 export default function RecentSubmissions() {
   const [submissions, setSubmissions] = useState<Submission[]>([]);
+  const [awaiting, setAwaiting]       = useState<AwaitingTest[]>([]);
   const [loading, setLoading]         = useState(true);
   const [error, setError]             = useState('');
   const [selectedId, setSelectedId]   = useState<string | null>(null);
@@ -281,6 +285,7 @@ export default function RecentSubmissions() {
               totalQuestions:  prog.progress?.totalQuestions  ?? 0,
               teacherName:     prog.teacher?.name             ?? null,
               resultAvailable: prog.result?.available         ?? false,
+              answerSheetUrl:  sub.answerSheetUrl,
             } as Submission;
           } catch {
             return {
@@ -293,6 +298,7 @@ export default function RecentSubmissions() {
               overallProgress: 5, currentStage: 'submitted',
               questionsMarked: 0, totalQuestions: 0,
               teacherName: null, resultAvailable: false,
+              answerSheetUrl:  sub.answerSheetUrl,
             } as Submission;
           }
         })
@@ -305,9 +311,17 @@ export default function RecentSubmissions() {
     }
   };
 
-  useEffect(() => { fetchSubmissions(); }, []);
+  // Tests from the last 30 days whose sheet the exam cell has not uploaded yet
+  const fetchAwaiting = async () => {
+    try {
+      const res = await fetch('/api/student/available-tests', { credentials: 'include' });
+      if (res.ok) setAwaiting((await res.json()).data?.tests || []);
+    } catch { /* the submissions list still works without this */ }
+  };
 
-  const handleRefresh = () => { setSpinning(true); fetchSubmissions(); };
+  useEffect(() => { fetchSubmissions(); fetchAwaiting(); }, []);
+
+  const handleRefresh = () => { setSpinning(true); fetchSubmissions(); fetchAwaiting(); };
 
   const handleOpenModal  = (id: string) => { setSelectedId(id); setModalOpen(true); };
   const handleCloseModal = ()           => { setModalOpen(false); setSelectedId(null); };
@@ -420,7 +434,7 @@ export default function RecentSubmissions() {
                 No submissions yet
               </p>
               <p style={{ fontSize: '0.82rem', fontWeight: 400, color: 'rgba(255,255,255,0.32)', lineHeight: 1.65 }}>
-                Upload your answer sheet to track<br/>evaluation progress here
+                Your answer sheet will appear here once<br/>the exam cell uploads it
               </p>
             </div>
           ) : (
@@ -436,6 +450,35 @@ export default function RecentSubmissions() {
             </div>
           )}
         </div>
+
+        {/* ── Awaiting upload ── */}
+        {awaiting.length > 0 && !loading && (
+          <div style={{ padding: '0 1.35rem 1.2rem' }}>
+            <div style={{ fontSize: '0.72rem', fontWeight: 800, letterSpacing: '0.14em', textTransform: 'uppercase' as const, color: 'rgba(255,255,255,0.4)', marginBottom: '0.6rem' }}>
+              Awaiting Upload
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '0.45rem' }}>
+              {awaiting.map(test => {
+                const date = new Date(test.examDate).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+                return (
+                  <div key={test.testId} style={{
+                    display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '1rem',
+                    padding: '0.7rem 1rem', borderRadius: 10,
+                    background: 'rgba(255,255,255,0.02)', border: '1px dashed rgba(255,255,255,0.12)',
+                  }}>
+                    <div style={{ minWidth: 0 }}>
+                      <div style={{ fontSize: '0.88rem', fontWeight: 700, color: 'rgba(255,255,255,0.75)' }}>{test.title}</div>
+                      <div style={{ fontSize: '0.76rem', color: 'rgba(255,255,255,0.4)' }}>{test.subject}</div>
+                    </div>
+                    <span style={{ fontSize: '0.76rem', color: 'rgba(255,255,255,0.45)', flexShrink: 0 }}>
+                      {new Date(test.examDate) > new Date() ? `Exam on ${date}` : `Held ${date}`}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        )}
 
         {/* ── Footer ── */}
         {submissions.length > 0 && !loading && (
@@ -469,6 +512,7 @@ export default function RecentSubmissions() {
         <ModalPortal>
           <EvaluationProgressModal
             submissionId={selectedId}
+            answerSheetUrl={submissions.find(sub => sub.submissionId === selectedId)?.answerSheetUrl}
             onClose={handleCloseModal}
           />
         </ModalPortal>

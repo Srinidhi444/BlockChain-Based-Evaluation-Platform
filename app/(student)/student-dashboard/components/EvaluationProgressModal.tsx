@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { FileText, Clock, Target, PartyPopper, Timer, AlertTriangle } from 'lucide-react';
+import { openAnswerSheet } from '@/lib/utils/openAnswerSheet';
 
 // ── Types ─────────────────────────────────────────────────
 interface TimelineEvent {
@@ -44,7 +45,7 @@ interface ProgressData {
     lastUpdated: string;
 }
 
-interface Props { submissionId: string; onClose: () => void; }
+interface Props { submissionId: string; answerSheetUrl?: string; onClose: () => void; }
 
 // ── Helpers ───────────────────────────────────────────────
 function formatTime(iso: string | null): string {
@@ -75,7 +76,7 @@ const STAGE_CFG: Record<string, {
         accentBg: 'rgba(148,163,184,0.1)',
         accentText: 'rgba(226,232,240,1)',
         barColor: 'rgba(148,163,184,0.9)',
-        label: 'Answer Sheet Submitted',
+        label: 'Answer Sheet Uploaded',
         sublabel: 'Waiting to be assigned to an evaluator',
     },
     assigned: {
@@ -222,7 +223,7 @@ function StatsRow({ data }: { data: ProgressData }) {
                 ? `${data.progress.questionsMarked}/${data.progress.totalQuestions}` : '—', icon: <FileText size={18} />
         },
         { label: 'Evaluator', value: data.teacher?.name || 'Pending', icon: '👤' },
-        { label: 'Submitted', value: formatTime(data.submittedAt), icon: <Clock size={18} /> },
+        { label: 'Uploaded', value: formatTime(data.submittedAt), icon: <Clock size={18} /> },
         {
             label: 'Result', value: data.result.available
                 ? `${data.result.totalMarks}/${data.result.maxMarks}` : 'Pending', icon: <Target size={18} />
@@ -617,7 +618,7 @@ function ModalAnimator({ children, onClose }: { children: React.ReactNode; onClo
 }
 
 // ── Main Modal ────────────────────────────────────────────
-export default function EvaluationProgressModal({ submissionId, onClose }: Props) {
+export default function EvaluationProgressModal({ submissionId, answerSheetUrl, onClose }: Props) {
     const [data, setData] = useState<ProgressData | null>(null);
     const [loading, setLoading] = useState(true);
     const [refreshing, setRefreshing] = useState(false);
@@ -850,6 +851,28 @@ export default function EvaluationProgressModal({ submissionId, onClose }: Props
                                 <StageBanner stage={data.currentStage} progress={data.overallProgress} test={data.test} />
                                 <StatsRow data={data} />
 
+                                {answerSheetUrl && (
+                                    <div style={{ padding: '1rem 1.25rem 0' }}>
+                                        <button
+                                            onClick={() => openAnswerSheet(answerSheetUrl)}
+                                            style={{
+                                                width: '100%', padding: '0.7rem',
+                                                display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '0.45rem',
+                                                background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.14)',
+                                                borderRadius: 10, cursor: 'pointer', fontFamily: 'inherit',
+                                                fontSize: '0.85rem', fontWeight: 700, color: 'rgba(255,255,255,0.85)',
+                                            }}
+                                        >
+                                            <FileText size={16} /> View Answer Sheet
+                                        </button>
+                                        {!data.result.available && (
+                                            <p style={{ marginTop: '0.5rem', fontSize: '0.76rem', textAlign: 'center', color: 'rgba(255,255,255,0.4)' }}>
+                                                Not your sheet? Tell the exam cell before it is evaluated.
+                                            </p>
+                                        )}
+                                    </div>
+                                )}
+
                                 {data.result.available && (
                                     <ResultCard result={data.result} maxMarks={data.test.maxMarks} />
                                 )}
@@ -957,7 +980,7 @@ export default function EvaluationProgressModal({ submissionId, onClose }: Props
                                 <div style={{ textAlign: 'center', padding: '1rem 1.25rem 1.5rem' }}>
                                     {/* ↑↑ Boosted footer date */}
                                     <span style={{ fontSize: '0.78rem', fontWeight: 500, color: 'rgba(255,255,255,0.28)' }}>
-                                        Submitted on {formatDate(data.submittedAt)}
+                                        Uploaded on {formatDate(data.submittedAt)}
                                     </span>
                                 </div>
                             </>

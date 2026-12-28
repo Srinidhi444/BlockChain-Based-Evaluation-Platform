@@ -108,7 +108,6 @@ export default function StudentDashboard() {
 
   const navItems = [
     { id: 'dashboard', icon: '⊞', label: 'Dashboard' },
-    { id: 'upload',    icon: '↑',  label: 'Upload',      href: '/upload' },
     { id: 'results',   icon: '◈',  label: 'Results',     href: '/results' },
   
   ];
@@ -262,17 +261,6 @@ export default function StudentDashboard() {
         .topbar-right{display:flex;align-items:center;gap:0.85rem;}
         /* ↑↑ BOOSTED: date */
         .topbar-date{font-size:0.85rem;color:rgba(255,255,255,0.5);font-weight:500;letter-spacing:0.01em;}
-        .topbar-upload-btn{
-          display:flex;align-items:center;gap:0.45rem;
-          padding:0.55rem 1.2rem;
-          background:#f0f0f0;color:#000;
-          font-weight:800;font-size:0.85rem;
-          letter-spacing:0.01em;border:none;border-radius:9px;cursor:pointer;
-          font-family:inherit;text-decoration:none;
-          transition:opacity 0.2s,box-shadow 0.2s;
-          box-shadow:0 0 18px rgba(255,255,255,0.15);
-        }
-        .topbar-upload-btn:hover{opacity:0.85;box-shadow:0 0 28px rgba(255,255,255,0.25);}
 
         /* ── Bento ── */
         #bento{
@@ -526,12 +514,6 @@ export default function StudentDashboard() {
               <div className="topbar-date">
                 {new Date().toLocaleDateString('en-IN', { weekday:'short', day:'numeric', month:'short' })}
               </div>
-              <Link href="/upload" className="topbar-upload-btn">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1M16 8l-4-4-4 4M12 4v12"/>
-                </svg>
-                Upload Sheet
-              </Link>
             </div>
           </div>
 
@@ -613,7 +595,6 @@ export default function StudentDashboard() {
               <div className="panel-hdr">Quick Actions</div>
               <div className="actions-grid">
                 {[
-                  { href:'/upload',     icon:<Upload size={18} />,   name:'Upload',     desc:'Submit sheet' },
                   { href:'/results',    icon:<BarChart2 size={18} />, name:'Results',    desc:'View marks',
                     badge: stats?.evaluatedSubmissions ? `${stats.evaluatedSubmissions} ready` : undefined },
                   { href:'/grievances', icon:<FileText size={18} />,  name:'Grievances', desc:'Re-evaluation' },
@@ -658,7 +639,7 @@ export default function StudentDashboard() {
             <div className="bento-cell cell-stages">
               <div className="panel-hdr">How It Works</div>
               {[
-                { icon:<Upload size={18} />,      title:'Submitted',  desc:'Sheet uploaded & hashed on-chain' },
+                { icon:<Upload size={18} />,      title:'Uploaded',   desc:'Exam cell uploads your sheet, hashed on-chain' },
                 { icon:'👤',                      title:'Assigned',   desc:'Anonymous evaluator assigned' },
                 { icon:<RefreshCw size={18} />,   title:'Evaluating', desc:'Questions marked live' },
                 { icon:<CheckCircle2 size={18} />, title:'Completed',  desc:'Result available, hash sealed' },
